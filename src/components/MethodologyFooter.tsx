@@ -120,8 +120,8 @@ export function MethodologyFooter() {
           </div>
           <p>
             Uploadede filer indlæses 100&nbsp;% lokalt i din browser og forlader
-            aldrig din enhed. Eloverblik-nøgler og forbrugsdata sendes via vores
-            server til Eloverblik; indhold og nøgler gemmes og logges ikke – kun
+            aldrig din enhed. Eloverblik-nøgler og forbrugsdata sendes via sidens
+            proxy til Eloverblik; indhold og nøgler gemmes og logges ikke – kun
             tekniske driftsdata (endepunkt, statuskode og svartid) registreres
             kortvarigt til fejlfinding. Den kortvarige adgangstoken gemmes kun i
             browserfanens session.

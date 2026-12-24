@@ -1051,7 +1051,7 @@ export function DataSourcePanel({
               <span className="inline-flex items-start sm:items-center gap-1.5 rounded-xl sm:rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 sm:py-1 text-xs font-medium text-emerald-800">
                 <ShieldCheck className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
-                  Sendes via vores server til Eloverblik. Indhold og nøgler gemmes og
+                  Sendes via sidens proxy til Eloverblik. Indhold og nøgler gemmes og
                   logges ikke – kun din kortvarige adgangstoken gemmes i browserfanens session
                 </span>
               </span>
@@ -1094,7 +1094,7 @@ export function DataSourcePanel({
                     </span>
                     <span>
                       Kopiér din refresh-token og indsæt den i feltet – vi henter
-                      op til 3&nbsp;års timeforbrug via vores server uden at gemme
+                      op til 3&nbsp;års timeforbrug via sidens proxy uden at gemme
                       dine data. <strong>Tip:</strong> Slet gerne nøglen på
                       eloverblik.dk igen, når du er færdig.
                     </span>
@@ -1125,7 +1125,7 @@ export function DataSourcePanel({
                       className="mt-1.5 min-h-11 sm:min-h-9 w-full rounded-lg border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
                     />
                     <p id="eloverblik-token-hint" className="mt-1.5 text-[11px] text-slate-600">
-                      Din refresh-token sendes via vores server til Eloverblik for
+                      Din refresh-token sendes via sidens proxy til Eloverblik for
                       at blive vekslet én gang til en kortvarig adgangstoken og
                       slettes straks fra feltet.
                     </p>
