@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FileSpreadsheet,
   KeyRound,
@@ -124,11 +126,22 @@ export function DataSourcePanel({
   const [selectedMpId, setSelectedMpId] = useState<string>("");
   const [syncYears, setSyncYears] = useState<WindowYears>(3);
   const [syncSuccess, setSyncSuccess] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
 
-  // Drop retained upload bytes when dataset is cleared or replaced by demo/Eloverblik.
+  // Drop retained upload bytes when dataset is cleared or replaced by demo/Eloverblik,
+  // and keep the panel expanded whenever no custom dataset is active.
   useEffect(() => {
-    if (!customDataset || customDataset.source !== "upload") {
+    if (!customDataset) {
+      setCollapsed(false);
       setUploadedSource(null);
+      setSyncSuccess(null);
+      return;
+    }
+    if (customDataset.source !== "upload") {
+      setUploadedSource(null);
+    }
+    if (customDataset.source !== "eloverblik") {
+      setSyncSuccess(null);
     }
   }, [customDataset]);
 
@@ -138,7 +151,9 @@ export function DataSourcePanel({
   };
 
   const visibleSyncSuccess =
-    eloverblikError || !eloverblikSession ? null : syncSuccess;
+    eloverblikError || !eloverblikSession || customDataset?.source !== "eloverblik"
+      ? null
+      : syncSuccess;
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     let nextIdx: number | null = null;
@@ -179,6 +194,7 @@ export function DataSourcePanel({
           selectedMeteringPointId: result.dataset.meteringPointId ?? "",
         });
         onUploadedDataset(result.dataset);
+        setCollapsed(true);
       } else if (result.needsMapping) {
         const s = result.suggestedMapping;
         setPendingMapping({
@@ -249,6 +265,7 @@ export function DataSourcePanel({
         });
         onUploadedDataset(result.dataset);
         setPendingMapping(null);
+        setCollapsed(true);
       } else if (!result.needsMapping) {
         setUploadError(result.error);
       } else {
@@ -344,6 +361,7 @@ export function DataSourcePanel({
       setSyncSuccess(
         `Forbrugsdata for ${syncYears}\u00a0år er hentet og indlæst i beregneren.`,
       );
+      setCollapsed(true);
     }
   };
 
@@ -353,24 +371,102 @@ export function DataSourcePanel({
       ? (activeQuality?.meteringPointIds ?? [])
       : [];
 
+  if (customDataset && collapsed) {
+    return (
+      <section
+        id="data-source-body"
+        aria-labelledby="data-source-heading"
+        className="rounded-2xl border border-emerald-200 bg-emerald-50/80 shadow-xs scroll-mt-28"
+      >
+        <h2 id="data-source-heading" className="sr-only">
+          1. Vælg forbrugsdata
+        </h2>
+        <div className="flex items-center justify-between gap-2 px-4 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <CheckCircle2
+              className="h-4 w-4 shrink-0 text-emerald-700"
+              aria-hidden="true"
+            />
+            <span className="truncate text-xs font-semibold text-emerald-950 sm:text-sm">
+              {customDataset.label}
+            </span>
+            {activeQuality && (
+              <span className="hidden shrink-0 items-center rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 tabular-nums sm:inline-flex">
+                {formatNumberDa(activeQuality.coveragePct, 0)}&nbsp;% ·{" "}
+                {formatDateDa(customDataset.fromUtcMs)} –{" "}
+                {formatDateDa(customDataset.toUtcMs)}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-expanded={false}
+            aria-controls="data-source-body"
+            onClick={() => setCollapsed(false)}
+            className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-950 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1 cursor-pointer whitespace-nowrap"
+          >
+            <span>Skift data</span>
+            <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+        {(customDataset.quality.warning ||
+          (customDataset.quality.notices && customDataset.quality.notices.length > 0)) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col gap-1 border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 rounded-b-2xl sm:px-6"
+          >
+            {customDataset.quality.warning && (
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                <span>{customDataset.quality.warning}</span>
+              </div>
+            )}
+            {customDataset.quality.notices?.map((notice, idx) => (
+              <div key={idx} className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                <span>{notice}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section
+      id="data-source-body"
       aria-labelledby="data-source-heading"
       className="rounded-2xl border border-slate-200 bg-white shadow-xs scroll-mt-28"
     >
       {/* Top header & tabs */}
       <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="min-w-0">
-          <h2
-            id="data-source-heading"
-            className="text-base font-semibold text-slate-900"
-          >
-            1. Vælg forbrugsdata
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-            Test hurtigt med en typisk dansk husstand – eller brug dit eget
-            timeforbrug fra Eloverblik.
-          </p>
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <h2
+              id="data-source-heading"
+              className="text-base font-semibold text-slate-900"
+            >
+              1. Vælg forbrugsdata
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+              Test hurtigt med en typisk dansk husstand – eller brug dit eget
+              timeforbrug fra Eloverblik.
+            </p>
+          </div>
+          {customDataset && (
+            <button
+              type="button"
+              aria-expanded={true}
+              aria-controls="data-source-body"
+              onClick={() => setCollapsed(true)}
+              className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1 cursor-pointer whitespace-nowrap"
+            >
+              <span>Minimer</span>
+              <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <div

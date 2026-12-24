@@ -126,7 +126,7 @@ export function HeaderBar({
       preset.id === gridOperatorId,
   );
 
-  const summary = `${priceArea}\u00a0·\u00a0${windowYears}\u00a0år\u00a0·\u00a0${BILL_VIEW_LABELS[billView].replace(" ", "\u00a0")}\u00a0·\u00a0${VAT_LABELS[vatMode].toLowerCase().replace(" ", "\u00a0")}`;
+  const summary = `${priceArea}\u00a0·\u00a0${BILL_VIEW_LABELS[billView].replace(" ", "\u00a0")}\u00a0·\u00a0${VAT_LABELS[vatMode].toLowerCase().replace(" ", "\u00a0")}`;
 
   return (
     // Sticky only from `sm` upwards: on phones a sticky multi-row header eats too much screen.
@@ -152,27 +152,38 @@ export function HeaderBar({
             </div>
           </div>
 
-          {/* Mobile disclosure toggle */}
-          <button
-            ref={settingsBtnRef}
-            type="button"
-            aria-expanded={settingsOpen}
-            aria-controls="global-settings"
-            onClick={() => setSettingsOpen((v) => !v)}
-            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-800 hover:bg-white cursor-pointer sm:hidden"
-          >
-            <span className="flex min-w-0 items-center gap-2 overflow-hidden">
-              <Settings2 className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
-              <span className="shrink-0 font-semibold text-slate-900">Indstillinger</span>
-              <span className="truncate text-slate-600">{summary}</span>
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 text-slate-600 transition-transform ${
-                settingsOpen ? "rotate-180" : ""
-              }`}
-              aria-hidden="true"
+          {/* Mobile row: period selector always visible + compact settings disclosure */}
+          <div className="flex flex-wrap items-center gap-2 sm:hidden">
+            <Segmented
+              label="Historisk periode"
+              value={windowYears}
+              onChange={onWindowYearsChange}
+              options={[
+                { value: 1, label: "1\u00a0år" },
+                { value: 2, label: "2\u00a0år" },
+                { value: 3, label: "3\u00a0år" },
+              ]}
             />
-          </button>
+            <button
+              ref={settingsBtnRef}
+              type="button"
+              aria-expanded={settingsOpen}
+              aria-controls="global-settings"
+              onClick={() => setSettingsOpen((v) => !v)}
+              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-left text-xs font-medium text-slate-800 hover:bg-white cursor-pointer"
+            >
+              <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+                <Settings2 className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+                <span className="truncate text-slate-700">{summary}</span>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-slate-600 transition-transform ${
+                  settingsOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
 
           {/* Global compact pill controls */}
           <div
@@ -190,16 +201,18 @@ export function HeaderBar({
                 { value: "DK2", label: "DK2 Øst" },
               ]}
             />
-            <Segmented
-              label="Historisk periode"
-              value={windowYears}
-              onChange={onWindowYearsChange}
-              options={[
-                { value: 1, label: "1\u00a0år" },
-                { value: 2, label: "2\u00a0år" },
-                { value: 3, label: "3\u00a0år" },
-              ]}
-            />
+            <div className="hidden sm:inline-flex">
+              <Segmented
+                label="Historisk periode"
+                value={windowYears}
+                onChange={onWindowYearsChange}
+                options={[
+                  { value: 1, label: "1\u00a0år" },
+                  { value: 2, label: "2\u00a0år" },
+                  { value: 3, label: "3\u00a0år" },
+                ]}
+              />
+            </div>
             <Segmented
               label="Visning: ren elpris eller fuld elregning"
               value={billView}

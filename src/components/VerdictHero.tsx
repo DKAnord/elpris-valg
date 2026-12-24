@@ -11,6 +11,7 @@ import type {
   BillViewMode,
   ElectricityProduct,
   VatMode,
+  WindowYears,
 } from "../types/domain";
 import { TIE_THRESHOLD_DKK_EX_MOMS, formatDkk, formatOre } from "../lib/engine/dk-rates";
 import {
@@ -25,15 +26,25 @@ interface VerdictHeroProps {
   backtest: BacktestResult;
   billView: BillViewMode;
   vatMode: VatMode;
+  windowYears: WindowYears;
+  onWindowYearsChange: (years: WindowYears) => void;
   gridOperatorName: string;
   fixedRateLockType?: ElectricityProduct["rateLockType"];
   analysisPending?: boolean;
 }
 
+const WINDOW_YEAR_OPTIONS: ReadonlyArray<{ value: WindowYears; label: string }> = [
+  { value: 1, label: "1\u00a0år" },
+  { value: 2, label: "2\u00a0år" },
+  { value: 3, label: "3\u00a0år" },
+];
+
 export function VerdictHero({
   backtest,
   billView,
   vatMode,
+  windowYears,
+  onWindowYearsChange,
   gridOperatorName,
   fixedRateLockType,
   analysisPending = false,
@@ -212,17 +223,45 @@ export function VerdictHero({
             <p className="text-sm text-slate-700">{bannerTheme.sub}</p>
           </div>
 
-          <div className="flex flex-col items-start sm:items-end gap-1 rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 text-xs tabular-nums shrink-0">
-            <span className="text-slate-600">Analyseret periode</span>
-            <span className="font-semibold text-slate-900">
-              {formatDateDa(backtest.fromUtcMs)} – {formatDateDa(backtest.toUtcMs)}
-            </span>
-            <span className="text-slate-600">
-              Samlet forbrug:{" "}
-              <strong className="text-slate-900">
-                {formatKwh(backtest.totalKwh, 0)}
-              </strong>
-            </span>
+          <div className="flex flex-col items-start sm:items-end gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 text-xs tabular-nums shrink-0">
+            <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+              <span className="font-medium text-slate-600">Analyseperiode</span>
+              <div
+                role="group"
+                aria-label="Vælg historisk analyseperiode"
+                className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
+              >
+                {WINDOW_YEAR_OPTIONS.map((opt) => {
+                  const active = windowYears === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onWindowYearsChange(opt.value)}
+                      className={`min-h-11 min-w-11 sm:min-h-8 sm:min-w-0 rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                        active
+                          ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-400"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-col items-start sm:items-end gap-0.5">
+              <span className="font-semibold text-slate-900">
+                {formatDateDa(backtest.fromUtcMs)} – {formatDateDa(backtest.toUtcMs)}
+              </span>
+              <span className="text-slate-600">
+                Samlet forbrug:{" "}
+                <strong className="text-slate-900">
+                  {formatKwh(backtest.totalKwh, 0)}
+                </strong>
+              </span>
+            </div>
           </div>
         </div>
 

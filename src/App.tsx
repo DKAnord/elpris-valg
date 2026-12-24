@@ -175,6 +175,8 @@ export function App() {
               backtest={data.backtest}
               billView={data.billView}
               vatMode={data.vatMode}
+              windowYears={data.windowYears}
+              onWindowYearsChange={data.setWindowYears}
               gridOperatorName={gridPreset.name}
               fixedRateLockType={selectedFixedProduct?.rateLockType}
               analysisPending={data.analysisPending}
