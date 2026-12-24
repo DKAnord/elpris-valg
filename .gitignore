@@ -1,0 +1,10 @@
+node_modules
+dist
+.cloudflare
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+coverage/
+*.tsbuildinfo
+.DS_Store
