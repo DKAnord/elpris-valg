@@ -278,15 +278,28 @@ describe("worker/eloverblik", () => {
     ]);
   });
 
-  it("parses charges response cleanly", async () => {
+  it("parses charges response cleanly including hourly MeteringPointTariffDto prices and priceId", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () =>
       jsonResp({
         result: [
           {
             result: {
               meteringPointId: "571313174000000001",
-              subscriptions: [{ name: "Netabonnement", price: 110, periodType: "P1M" }],
-              tariffs: [{ name: "Nettarif C lav", price: 0.12, periodType: "PT1H" }],
+              subscriptions: [
+                { priceId: "DA_C_F_01", name: "Netabonnement", price: 110, periodType: "P1M" },
+              ],
+              tariffs: [
+                {
+                  priceId: "DT_C_01",
+                  name: "Nettarif C",
+                  periodType: "HOUR",
+                  price: 0.12,
+                  prices: [
+                    { position: "1", price: 0.1159 },
+                    { position: "18", price: 1.0434 },
+                  ],
+                },
+              ],
               fees: [],
             },
           },
@@ -299,8 +312,13 @@ describe("worker/eloverblik", () => {
       { fetchFn: fetchMock },
     );
     expect(charges).toHaveLength(1);
+    expect(charges[0].subscriptions[0].priceId).toBe("DA_C_F_01");
     expect(charges[0].subscriptions[0].price).toBe(110);
     expect(charges[0].tariffs[0].price).toBe(0.12);
+    expect(charges[0].tariffs[0].prices).toEqual([
+      { position: 1, price: 0.1159 },
+      { position: 18, price: 1.0434 },
+    ]);
   });
 
   it("maps HTTP-200 per-item success=false errors to 422 ELOVERBLIK_ITEM_ERROR", async () => {

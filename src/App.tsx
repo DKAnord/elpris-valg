@@ -1,15 +1,14 @@
 import { useCallback } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
-import type { ElectricityProduct } from "./types/domain";
-import { getGridTariffPreset } from "./lib/engine/dk-rates";
-import { buildFixedContractFromProduct, useElprisData } from "./hooks/useElprisData";
-import { HeaderBar } from "./components/HeaderBar";
-import { DataSourcePanel } from "./components/DataSourcePanel";
-import { ContractControls } from "./components/ContractControls";
-import { VerdictHero } from "./components/VerdictHero";
-import { HistoricalCharts } from "./components/HistoricalCharts";
-import { ForecastSection } from "./components/ForecastSection";
-import { MethodologyFooter } from "./components/MethodologyFooter";
+import { ContractControls } from "./components/ContractControls.tsx";
+import { DataSourcePanel } from "./components/DataSourcePanel.tsx";
+import { ForecastSection } from "./components/ForecastSection.tsx";
+import { HeaderBar } from "./components/HeaderBar.tsx";
+import { HistoricalCharts } from "./components/HistoricalCharts.tsx";
+import { MethodologyFooter } from "./components/MethodologyFooter.tsx";
+import { VerdictHero } from "./components/VerdictHero.tsx";
+import { buildFixedContractFromProduct, useElprisData } from "./hooks/useElprisData.ts";
+import type { ElectricityProduct } from "./types/domain.ts";
 
 function AnalysisSkeleton() {
   return (
@@ -27,10 +26,7 @@ function AnalysisSkeleton() {
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((k) => (
-          <div
-            key={k}
-            className="h-24 rounded-2xl border border-slate-200 bg-white p-4"
-          >
+          <div key={k} className="h-24 rounded-2xl border border-slate-200 bg-white p-4">
             <div className="h-3 w-24 rounded bg-slate-200" />
             <div className="mt-3 h-7 w-28 rounded bg-slate-200" />
           </div>
@@ -43,7 +39,6 @@ function AnalysisSkeleton() {
 
 export function App() {
   const data = useElprisData();
-  const gridPreset = getGridTariffPreset(data.gridOperatorId);
 
   const handleSelectFixedProduct = useCallback(
     (product: ElectricityProduct) => {
@@ -59,17 +54,13 @@ export function App() {
   );
 
   const selectedFixedProduct =
-    data.fixedContract.mode === "product" ? data.fixedContract.product ?? null : null;
+    data.fixedContract.mode === "product" ? (data.fixedContract.product ?? null) : null;
 
-  // Show skeleton whenever spot prices for the *current* area are not available yet
-  // (spotSeries is area-keyed in useElprisData, so it is null right after an area switch).
   const showSkeleton =
     (!data.spotSeries && !data.pricesError) ||
     (!!data.spotSeries && !data.backtest && data.analysisPending);
 
   return (
-    // overflow-x-clip (not hidden) so the sticky header keeps working: overflow:hidden creates a
-    // scroll container that breaks `position: sticky` for descendants.
     <div className="min-h-screen bg-slate-50 text-slate-900 overflow-x-clip">
       <a
         href="#main-content"
@@ -89,6 +80,10 @@ export function App() {
         gridOperatorId={data.gridOperatorId}
         onGridOperatorChange={data.setGridOperatorId}
         gridOperatorAreaMismatch={data.gridOperatorAreaMismatch}
+        tariffScheduleMode={data.tariffScheduleMode}
+        onTariffScheduleModeChange={data.setTariffScheduleMode}
+        eloverblikCharges={data.eloverblikCharges}
+        onDismissEloverblikCharges={data.dismissEloverblikChargesOverride}
       />
 
       <main
@@ -96,7 +91,6 @@ export function App() {
         tabIndex={-1}
         className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 scroll-mt-28"
       >
-        {/* Global error banner for spot prices */}
         {data.pricesError && (
           <div
             role="alert"
@@ -135,6 +129,9 @@ export function App() {
           eloverblikLoading={data.eloverblikLoading}
           eloverblikSyncing={data.eloverblikSyncing}
           eloverblikError={data.eloverblikError}
+          eloverblikCharges={data.eloverblikCharges}
+          eloverblikChargesStatus={data.eloverblikChargesStatus}
+          eloverblikChargesNoticeDa={data.eloverblikChargesNoticeDa}
           onConnectEloverblik={data.connectEloverblik}
           onRefreshMeteringPoints={data.refreshEloverblikMeteringPoints}
           onSyncMeteringPoint={data.syncMeteringPoint}
@@ -177,7 +174,7 @@ export function App() {
               vatMode={data.vatMode}
               windowYears={data.windowYears}
               onWindowYearsChange={data.setWindowYears}
-              gridOperatorName={gridPreset.name}
+              gridOperatorName={data.activeGridPreset.name}
               fixedRateLockType={selectedFixedProduct?.rateLockType}
               analysisPending={data.analysisPending}
             />

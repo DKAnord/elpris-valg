@@ -93,6 +93,7 @@ export function buildDatasetFromExtracted(params: {
     meteringPointId: params.meteringPointId,
     gridOperatorName: params.gridOperatorName,
     productionKwhExcluded: params.productionKwhExcluded,
+    maxYears: 4,
   });
   const notices = (params.notices ?? []).filter(Boolean);
   const ids = params.meteringPointIds ?? [];

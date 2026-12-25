@@ -33,13 +33,13 @@ export function MethodologyFooter() {
               </a>
               ). <code>Elspotprices</code> (til 30.&nbsp;sep.&nbsp;2025),{" "}
               <code>DayAheadPrices</code> (fra 1.&nbsp;okt.&nbsp;2025) og{" "}
-              <code>DatahubPricelist</code>. I det indlejrede snapshot er
-              15-minutters priser midlet til timeværdier og lagret som heltal
-              (×&nbsp;10.000). Energinet har ikke godkendt eller sponsoreret siden.
+              <code>DatahubPricelist</code> (2026- og 2027-nettariffer). I det indlejrede snapshot
+              er 15-minutters priser midlet til timeværdier og lagret som heltal (×&nbsp;10.000).
+              Energinet har ikke godkendt eller sponsoreret siden.
             </li>
             <li>
-              <strong>Eloverblik DataHub:</strong> Dit faktiske timeforbrug via
-              officiel læseadgang på{" "}
+              <strong>Eloverblik DataHub:</strong> Dit faktiske timeforbrug samt dit målepunkts
+              nettariffer og netabonnement via officiel læseadgang på{" "}
               <a
                 href="https://www.eloverblik.dk"
                 target="_blank"
@@ -48,7 +48,7 @@ export function MethodologyFooter() {
               >
                 eloverblik.dk
               </a>{" "}
-              eller lokal filupload.
+              eller lokal filupload (op til 4&nbsp;års historik tilbage til 2020).
             </li>
             <li>
               <strong>Strømligning API:</strong> Aktuelle danske elaftaler fra{" "}
@@ -69,8 +69,8 @@ export function MethodologyFooter() {
               >
                 CC BY-NC 4.0
               </a>{" "}
-              (udelukkende ikke-kommerciel brug). Introrabatter udelades af fast
-              sammenligning, og ekstreme prisafvigere frasorteres.
+              (udelukkende ikke-kommerciel brug). Introrabatter udelades af fast sammenligning, og
+              ekstreme prisafvigere frasorteres.
             </li>
           </ul>
         </div>
@@ -89,27 +89,27 @@ export function MethodologyFooter() {
             <li>2028+: 90,0&nbsp;øre/kWh (72,0&nbsp;øre ekskl. moms, antagelse)</li>
           </ul>
           <p className="pt-1 text-slate-600 tabular-nums">
-            Energinet (system + transmission, ekskl. moms): 2024:&nbsp;12,5&nbsp;øre ·
-            2025:&nbsp;13,5&nbsp;øre · 2026:&nbsp;11,5&nbsp;øre ·
-            2027:&nbsp;10,5&nbsp;øre/kWh (offentliggjort tarif; 2028+ antagelse).
+            Energinet (ekskl. moms): 2024:&nbsp;12,5&nbsp;øre + 15,00&nbsp;kr./md. ·
+            2025:&nbsp;13,5&nbsp;øre + 15,17&nbsp;kr./md. · 2026:&nbsp;11,5&nbsp;øre +
+            15,58&nbsp;kr./md. · 2027:&nbsp;10,5&nbsp;øre/kWh + 15,83&nbsp;kr./md. (
+            <code>41004</code> systemabonnement; 2028+ antagelse).
           </p>
         </div>
 
         <div className="space-y-1.5">
           <h3 className="font-semibold text-slate-900">Sammenligningsgrundlag</h3>
           <p>
-            Alle beregninger sammenligner variabel og fast pris på de præcis samme
-            forbrugstimer. Nettarif (2026 C-tariffer fra{" "}
-            <code>DatahubPricelist</code> inkl. kogespids kl.&nbsp;17–21), Energinet
-            og elafgift er identiske på begge sider og påvirker derfor ikke
-            kr.-forskellen.
+            Alle beregninger sammenligner variabel og fast pris på de præcis samme forbrugstimer.
+            Nettarif (2026- og 2027-C-tariffer fra <code>DatahubPricelist</code> inkl. kogespids
+            kl.&nbsp;17–21 og TREFORs vinter-lavlast kl.&nbsp;03–06 fra 2027 – eller målepunktets
+            egne Eloverblik-tariffer), Energinet og elafgift er identiske på begge sider og
+            påvirker derfor ikke kr.-forskellen.
           </p>
           <p>
-            <strong>Bemærk om fastpris og binding:</strong> Private elkunder kan i
-            Danmark højst bindes i 6&nbsp;mdr. (forbrugeraftaleloven §&nbsp;28). En
-            fastprisaftale kan dog stadig have en fastlåst prisperiode længere end
-            bindingen. »Markedssnit Fastpris« er et historisk estimat
-            (kvartalsvis referencepris), der ikke er et rigtigt tilbud.
+            <strong>Bemærk om fastpris og binding:</strong> Private elkunder kan i Danmark højst
+            bindes i 6&nbsp;mdr. (forbrugeraftaleloven §&nbsp;28). En fastprisaftale kan dog stadig
+            have en fastlåst prisperiode længere end bindingen. »Markedssnit Fastpris« er et
+            historisk estimat (kvartalsvis referencepris), der ikke er et rigtigt tilbud.
           </p>
         </div>
 
@@ -119,12 +119,11 @@ export function MethodologyFooter() {
             <h3>Privatliv &amp; forbehold</h3>
           </div>
           <p>
-            Uploadede filer indlæses 100&nbsp;% lokalt i din browser og forlader
-            aldrig din enhed. Eloverblik-nøgler og forbrugsdata sendes via sidens
-            proxy til Eloverblik; indhold og nøgler gemmes og logges ikke – kun
-            tekniske driftsdata (endepunkt, statuskode og svartid) registreres
-            kortvarigt til fejlfinding. Den kortvarige adgangstoken gemmes kun i
-            browserfanens session.
+            Uploadede filer indlæses 100&nbsp;% lokalt i din browser og forlader aldrig din enhed.
+            Eloverblik-nøgler og forbrugsdata sendes via sidens proxy til Eloverblik; indhold og
+            nøgler gemmes og logges ikke – kun tekniske driftsdata (endepunkt, statuskode og
+            svartid) registreres kortvarigt til fejlfinding. Den kortvarige adgangstoken gemmes kun
+            i browserfanens session.
           </p>
           <p className="text-slate-600">
             Prognosen er scenariebaseret – ikke finansiel rådgivning.

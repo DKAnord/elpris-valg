@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Building2, ChevronDown, Settings2, Zap } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, ChevronDown, Settings2, Zap } from "lucide-react";
+import type { TariffScheduleMode } from "../hooks/elprisDataTypes.ts";
+import { formatDkk, formatOre, GRID_TARIFF_PRESETS } from "../lib/engine/dk-rates.ts";
 import type {
   BillViewMode,
   GridOperatorId,
   PriceArea,
+  ResolvedEloverblikCharges,
   VatMode,
   WindowYears,
-} from "../types/domain";
-import { GRID_TARIFF_PRESETS } from "../lib/engine/dk-rates";
+} from "../types/domain.ts";
 
 interface HeaderBarProps {
   priceArea: PriceArea;
@@ -21,6 +23,10 @@ interface HeaderBarProps {
   gridOperatorId: GridOperatorId;
   onGridOperatorChange: (id: GridOperatorId) => void;
   gridOperatorAreaMismatch: boolean;
+  tariffScheduleMode?: TariffScheduleMode;
+  onTariffScheduleModeChange?: (mode: TariffScheduleMode) => void;
+  eloverblikCharges?: ResolvedEloverblikCharges | null;
+  onDismissEloverblikCharges?: () => void;
 }
 
 const BILL_VIEW_LABELS: Record<BillViewMode, string> = {
@@ -89,9 +95,11 @@ export function HeaderBar({
   gridOperatorId,
   onGridOperatorChange,
   gridOperatorAreaMismatch,
+  tariffScheduleMode = "auto",
+  onTariffScheduleModeChange,
+  eloverblikCharges = null,
+  onDismissEloverblikCharges,
 }: HeaderBarProps) {
-  // On mobile the four toggle groups collapse into one "Indstillinger" row so the verdict
-  // appears earlier on screen. From `sm` upwards they are always visible.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const settingsBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -117,27 +125,20 @@ export function HeaderBar({
     };
   }, [settingsOpen]);
 
-  // Only offer grid operators from the current price area (plus the currently selected one, so
-  // a mismatched choice remains visible and can be corrected).
   const gridOptions = GRID_TARIFF_PRESETS.filter(
     (preset) =>
-      preset.area === "BOTH" ||
-      preset.area === priceArea ||
-      preset.id === gridOperatorId,
+      preset.area === "BOTH" || preset.area === priceArea || preset.id === gridOperatorId,
   );
 
   const summary = `${priceArea}\u00a0·\u00a0${BILL_VIEW_LABELS[billView].replace(" ", "\u00a0")}\u00a0·\u00a0${VAT_LABELS[vatMode].toLowerCase().replace(" ", "\u00a0")}`;
 
   return (
-    // Sticky only from `sm` upwards: on phones a sticky multi-row header eats too much screen.
-    // (The App root uses overflow-x-clip, so sticky is not broken by an overflow ancestor.)
     <header
       ref={headerRef}
       className="border-b border-slate-200/90 bg-white/95 backdrop-blur-md sm:sticky sm:top-0 sm:z-30"
     >
       <div className="mx-auto max-w-6xl px-4 py-2.5 sm:px-6 sm:py-2">
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between lg:gap-4">
-          {/* Brand */}
           <div className="flex items-center gap-2.5 min-w-0 shrink-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-xs sm:h-10 sm:w-10">
               <Zap className="h-5 w-5" aria-hidden="true" />
@@ -152,7 +153,6 @@ export function HeaderBar({
             </div>
           </div>
 
-          {/* Mobile row: period selector always visible + compact settings disclosure */}
           <div className="flex flex-wrap items-center gap-2 sm:hidden">
             <Segmented
               label="Historisk periode"
@@ -185,7 +185,6 @@ export function HeaderBar({
             </button>
           </div>
 
-          {/* Global compact pill controls */}
           <div
             id="global-settings"
             className={`${settingsOpen ? "flex" : "hidden"} flex-wrap items-center gap-1.5 sm:flex lg:flex-nowrap`}
@@ -234,27 +233,18 @@ export function HeaderBar({
           </div>
         </div>
 
-        {/* Netselskab selector bar when Fuld elregning is active */}
         {billView === "full" && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <Building2
-                className="h-4 w-4 shrink-0 text-slate-600"
-                aria-hidden="true"
-              />
-              <label
-                htmlFor="netselskab-select"
-                className="text-xs font-medium text-slate-700"
-              >
-                Netselskab (nettarif i fuld elregning, {priceArea}):
+              <Building2 className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+              <label htmlFor="netselskab-select" className="text-xs font-medium text-slate-700">
+                Netselskab ({priceArea}):
               </label>
               <select
                 id="netselskab-select"
                 name="netselskab"
                 value={gridOperatorId}
-                onChange={(e) =>
-                  onGridOperatorChange(e.target.value as GridOperatorId)
-                }
+                onChange={(e) => onGridOperatorChange(e.target.value as GridOperatorId)}
                 className="min-h-11 sm:min-h-9 rounded-lg border border-slate-500 bg-white px-2.5 py-1 text-sm font-medium text-slate-900 focus:border-slate-900"
               >
                 {gridOptions.map((preset) => (
@@ -264,23 +254,62 @@ export function HeaderBar({
                   </option>
                 ))}
               </select>
+
+              {!eloverblikCharges && onTariffScheduleModeChange && (
+                <label htmlFor="tariff-schedule-select" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                  <span>Tarifsats:</span>
+                  <select
+                    id="tariff-schedule-select"
+                    name="tariff-schedule"
+                    value={String(tariffScheduleMode)}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      onTariffScheduleModeChange(
+                        raw === "2027" ? 2027 : raw === "2026" ? 2026 : "auto",
+                      );
+                    }}
+                    className="min-h-11 sm:min-h-9 rounded-lg border border-slate-400 bg-white px-2 py-1 text-xs font-medium text-slate-900"
+                  >
+                    <option value="auto">Automatisk (2026→2027)</option>
+                    <option value="2026">2026-sats</option>
+                    <option value="2027">2027-sats</option>
+                  </select>
+                </label>
+              )}
             </div>
-            {gridOperatorAreaMismatch ? (
+
+            {eloverblikCharges ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-emerald-900">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100/80 px-2.5 py-0.5 font-semibold tabular-nums">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                  Eloverblik: {eloverblikCharges.operatorLabel}
+                  {eloverblikCharges.summaryRatesExMoms
+                    ? ` · spids ${formatOre(eloverblikCharges.summaryRatesExMoms.peak, vatMode, 1)}`
+                    : ""}
+                  {eloverblikCharges.monthlySubscriptionDkkExMoms !== null
+                    ? ` · ${formatDkk(eloverblikCharges.monthlySubscriptionDkkExMoms, vatMode, 0)}/md.`
+                    : ""}
+                </span>
+                {onDismissEloverblikCharges && (
+                  <button
+                    type="button"
+                    onClick={onDismissEloverblikCharges}
+                    className="min-h-11 sm:min-h-9 px-1 underline hover:text-emerald-700 cursor-pointer"
+                  >
+                    Brug standardtarif
+                  </button>
+                )}
+              </div>
+            ) : gridOperatorAreaMismatch ? (
               <div
                 role="status"
                 className="flex flex-wrap items-center gap-1.5 text-xs text-amber-800 font-medium"
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Valgt netselskab ligger ikke i {priceArea}.
-                </span>
+                <span>Valgt netselskab ligger ikke i {priceArea}.</span>
                 <button
                   type="button"
-                  onClick={() =>
-                    onGridOperatorChange(
-                      priceArea === "DK1" ? "avg_dk1" : "avg_dk2",
-                    )
-                  }
+                  onClick={() => onGridOperatorChange(priceArea === "DK1" ? "avg_dk1" : "avg_dk2")}
                   className="min-h-11 sm:min-h-9 px-1 underline hover:text-amber-900 cursor-pointer"
                 >
                   Skift til {priceArea}-gennemsnit
