@@ -14,6 +14,7 @@ const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
 const MAX_SPREAD_SPAN_MS = 31 * 24 * MS_PER_HOUR;
 const MAX_DOT_MEDIAN_SAMPLES = 20_000;
+const SUBDAY_CADENCE_MS = new Set([1, 5, 10, 15, 30, 60].map((m) => m * MS_PER_MINUTE));
 
 export interface RawRowPoint {
   streamKey: string;
@@ -351,17 +352,43 @@ export function shiftEndToStart(sorted: ConsumptionPoint[]): ConsumptionPoint[] 
       return { utcMs: dkLocalToUtcMs(l.year, l.month, l.day - 1, l.hour, l.minute), kwh: p.kwh };
     });
   }
-  const fallbackStep = step <= 0 || step > 2 * MS_PER_HOUR ? MS_PER_HOUR : Math.max(MS_PER_MINUTE, step);
-  const isValidStep = (d: number): boolean => d >= MS_PER_MINUTE && d <= 2 * MS_PER_HOUR;
+
+  const fallbackStep =
+    step > 0 && step <= MS_PER_HOUR ? Math.max(MS_PER_MINUTE, step) : MS_PER_HOUR;
+  const isCadence = (d: number): boolean => SUBDAY_CADENCE_MS.has(d) || d === fallbackStep;
 
   return sorted.map((p, i) => {
     const prevDelta = i > 0 ? p.utcMs - sorted[i - 1].utcMs : -1;
+    const prevPrevDelta = i > 1 ? sorted[i - 1].utcMs - sorted[i - 2].utcMs : -1;
     const nextDelta = i < sorted.length - 1 ? sorted[i + 1].utcMs - p.utcMs : -1;
-    const localStep = isValidStep(prevDelta)
-      ? prevDelta
-      : isValidStep(nextDelta)
-        ? nextDelta
-        : fallbackStep;
+    const nextNextDelta = i < sorted.length - 2 ? sorted[i + 2].utcMs - sorted[i + 1].utcMs : -1;
+
+    const prevOk = isCadence(prevDelta);
+    const nextOk = isCadence(nextDelta);
+
+    // Missing-interval gaps only enlarge adjacent deltas, never shrink them.
+    // Accept `prevDelta` only when confirmed as an active cadence rather than a gap in a finer series.
+    let localStep: number;
+    if (
+      prevOk &&
+      (prevDelta <= fallbackStep ||
+        prevDelta === prevPrevDelta ||
+        (nextOk && prevDelta <= nextDelta))
+    ) {
+      localStep = prevDelta;
+    } else if (
+      nextOk &&
+      (nextDelta <= fallbackStep ||
+        nextDelta === nextNextDelta ||
+        (prevOk && nextDelta < prevDelta))
+    ) {
+      localStep = nextDelta;
+    } else if (isCadence(prevPrevDelta) && prevPrevDelta <= fallbackStep) {
+      localStep = prevPrevDelta;
+    } else {
+      localStep = fallbackStep;
+    }
+
     return { utcMs: p.utcMs - localStep, kwh: p.kwh };
   });
 }

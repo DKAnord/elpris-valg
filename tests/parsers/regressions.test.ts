@@ -623,6 +623,119 @@ describe("row-postprocess, header-detect, numbers-dates, parse-shared", () => {
     expect(outage.glitches).toBe(0);
   });
 
+  it("keeps end-interval shift cadence-accurate across missing gaps and mixed transitions", () => {
+    const base = Date.UTC(2025, 0, 1, 9, 0, 0);
+    const H = 3_600_000;
+    const M = 60_000;
+
+    // 1. Hourly end-interval series with a 1-hour missing gap (10:00, 11:00, 13:00, 14:00 UTC)
+    const hourlyGapped = shiftEndToStart([
+      { utcMs: base + 1 * H, kwh: 1 },
+      { utcMs: base + 2 * H, kwh: 2 },
+      { utcMs: base + 4 * H, kwh: 3 },
+      { utcMs: base + 5 * H, kwh: 4 },
+    ]);
+    expect(hourlyGapped.map((p) => p.utcMs)).toEqual([
+      base + 0 * H,
+      base + 1 * H,
+      base + 3 * H,
+      base + 4 * H,
+    ]);
+
+    // 2. 15-min end-interval series with 15m (30m delta), 30m (45m delta), and 45m (60m delta) gaps
+    const q15Gapped = shiftEndToStart([
+      { utcMs: base + 15 * M, kwh: 1 },
+      { utcMs: base + 30 * M, kwh: 2 },
+      { utcMs: base + 60 * M, kwh: 3 },
+      { utcMs: base + 75 * M, kwh: 4 },
+      { utcMs: base + 120 * M, kwh: 5 },
+      { utcMs: base + 135 * M, kwh: 6 },
+      { utcMs: base + 195 * M, kwh: 7 },
+      { utcMs: base + 210 * M, kwh: 8 },
+    ]);
+    expect(q15Gapped.map((p) => p.utcMs)).toEqual([
+      base + 0 * M,
+      base + 15 * M,
+      base + 45 * M,
+      base + 60 * M,
+      base + 105 * M,
+      base + 120 * M,
+      base + 180 * M,
+      base + 195 * M,
+    ]);
+
+    // 3. 15-min boundary gaps (immediately after row 0 and immediately before last row)
+    const boundaryFirst = shiftEndToStart([
+      { utcMs: base + 15 * M, kwh: 1 },
+      { utcMs: base + 45 * M, kwh: 2 },
+      { utcMs: base + 60 * M, kwh: 3 },
+      { utcMs: base + 75 * M, kwh: 4 },
+    ]);
+    expect(boundaryFirst.map((p) => p.utcMs)).toEqual([
+      base + 0 * M,
+      base + 30 * M,
+      base + 45 * M,
+      base + 60 * M,
+    ]);
+
+    const boundaryLast = shiftEndToStart([
+      { utcMs: base + 15 * M, kwh: 1 },
+      { utcMs: base + 30 * M, kwh: 2 },
+      { utcMs: base + 45 * M, kwh: 3 },
+      { utcMs: base + 75 * M, kwh: 4 },
+    ]);
+    expect(boundaryLast.map((p) => p.utcMs)).toEqual([
+      base + 0 * M,
+      base + 15 * M,
+      base + 30 * M,
+      base + 60 * M,
+    ]);
+
+    // 4. Mixed majority-15-min file (detectStepMs === 15m) still shifts hourly rows by 60m
+    const mixedMajority15 = shiftEndToStart([
+      { utcMs: base + 1 * H, kwh: 1 },
+      { utcMs: base + 2 * H, kwh: 2 },
+      { utcMs: base + 3 * H, kwh: 3 },
+      { utcMs: base + 3 * H + 15 * M, kwh: 0.25 },
+      { utcMs: base + 3 * H + 30 * M, kwh: 0.25 },
+      { utcMs: base + 3 * H + 45 * M, kwh: 0.25 },
+      { utcMs: base + 4 * H, kwh: 0.25 },
+      { utcMs: base + 4 * H + 15 * M, kwh: 0.25 },
+      { utcMs: base + 4 * H + 30 * M, kwh: 0.25 },
+    ]);
+    expect(mixedMajority15.map((p) => p.utcMs)).toEqual([
+      base + 0 * H,
+      base + 1 * H,
+      base + 2 * H,
+      base + 3 * H,
+      base + 3 * H + 15 * M,
+      base + 3 * H + 30 * M,
+      base + 3 * H + 45 * M,
+      base + 4 * H,
+      base + 4 * H + 15 * M,
+    ]);
+
+    // 5. End-to-end Danish "Til dato" CSV with a 1-hour gap (missing 11:00–12:00)
+    const csv = [
+      "Til dato;Forbrug (kWh)",
+      "01-01-2025 10:00;1,0",
+      "01-01-2025 11:00;2,0",
+      "01-01-2025 13:00;3,0",
+      "01-01-2025 14:00;4,0",
+    ].join("\n");
+    const parsed = parseConsumptionText(csv, "til_dato_gap.csv", "DK1");
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    // 01-01-2025 13:00 CET (12:00 UTC) covers 12:00–13:00 CET -> start 12:00 CET (11:00 UTC)
+    expect(parsed.dataset.points.map((p) => p.utcMs)).toEqual([
+      Date.UTC(2025, 0, 1, 8, 0, 0),
+      Date.UTC(2025, 0, 1, 9, 0, 0),
+      Date.UTC(2025, 0, 1, 11, 0, 0),
+      Date.UTC(2025, 0, 1, 12, 0, 0),
+    ]);
+    expect(parsed.dataset.quality.gapCount).toBe(1);
+  });
+
   it("keeps 'Til dato' paired with 'Tidsinterval' and scores HA 'sum' above 'mean'", () => {
     const endRange = analyzeHeader([
       ["Til dato", "Tidsinterval", "Forbrug (kWh)"],
