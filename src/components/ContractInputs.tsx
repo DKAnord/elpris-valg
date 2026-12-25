@@ -1,6 +1,11 @@
 import { useId, useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import type { ElectricityProduct, PriceArea, VatMode } from "../types/domain";
 import { formatDkk } from "../lib/engine/dk-rates";
+import {
+  effectiveProductSubscriptionExMoms,
+  isIntroProduct,
+} from "../hooks/elprisDataHelpers";
 import { formatInputDecimal, parseLooseNumber } from "./uiHelpers";
 
 /** Result of validating a free-text numeric input. */
@@ -172,7 +177,7 @@ export function NumberField({
         </p>
       )}
       {hint && !error && (
-        <p id={hintId} className="mt-1 text-[11px] text-slate-600">
+        <p id={hintId} className="mt-1 text-xs text-slate-600">
           {hint}
         </p>
       )}
@@ -249,4 +254,34 @@ export function formatCheapestChipTerm(product: ElectricityProduct): string {
   const months = product.bindingMonths;
   if (months === null || months === 0) return "ingen binding";
   return `${months}\u00a0mdr. binding`;
+}
+
+export const SURCHARGE_RULE: NumberRule = { min: -20, max: 200, unit: "øre" };
+export const FIXED_RATE_RULE: NumberRule = { min: 10, max: 500, unit: "øre" };
+export const SUBSCRIPTION_RULE: NumberRule = {
+  min: 0,
+  max: 500,
+  unit: "kr./md.",
+  belowMinMessage: "Abonnement kan ikke være negativt.",
+};
+
+export function IntroNote({
+  product,
+  vatMode,
+}: {
+  product: ElectricityProduct;
+  vatMode: VatMode;
+}) {
+  if (!isIntroProduct(product)) return null;
+  const months = product.introMonths;
+  return (
+    <p className="flex items-start gap-1.5 border-t border-amber-200/80 pt-2 text-xs text-amber-900">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+      <span>
+        Introtilbud{months ? ` (${months}\u00a0mdr.)` : ""}: Introrabat ignoreres i
+        sammenligningen. Der regnes med normalt abonnement på{" "}
+        {formatDkk(effectiveProductSubscriptionExMoms(product), vatMode, 0)}/md.
+      </span>
+    </p>
+  );
 }

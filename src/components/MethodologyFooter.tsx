@@ -2,7 +2,7 @@ import { BookOpen, ShieldCheck } from "lucide-react";
 
 export function MethodologyFooter() {
   return (
-    <footer className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 space-y-5">
+    <footer className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 space-y-5">
       <div className="flex items-center gap-2 text-slate-900">
         <BookOpen className="h-4 w-4 text-slate-600" aria-hidden="true" />
         <h2 className="text-sm font-bold">Metode, datakilder og privatliv</h2>

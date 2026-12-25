@@ -69,9 +69,9 @@ function Segmented<T extends string | number>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
-            className={`min-h-11 min-w-11 sm:min-h-10 lg:min-h-9 lg:min-w-0 rounded-md px-2.5 lg:px-2 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+            className={`min-h-11 min-w-11 sm:min-h-10 lg:min-h-9 lg:min-w-0 rounded-md px-2.5 lg:px-2 py-1.5 text-xs font-semibold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
               active
-                ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-400"
+                ? "bg-white text-slate-900 ring-1 ring-slate-300/90"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -140,7 +140,7 @@ export function HeaderBar({
       <div className="mx-auto max-w-6xl px-4 py-2.5 sm:px-6 sm:py-2">
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between lg:gap-4">
           <div className="flex items-center gap-2.5 min-w-0 shrink-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-xs sm:h-10 sm:w-10">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 sm:h-10 sm:w-10">
               <Zap className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -174,7 +174,7 @@ export function HeaderBar({
             >
               <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
                 <Settings2 className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
-                <span className="truncate text-slate-700">{summary}</span>
+                <span className="truncate text-slate-700 tabular-nums">{summary}</span>
               </span>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 text-slate-600 transition-transform ${

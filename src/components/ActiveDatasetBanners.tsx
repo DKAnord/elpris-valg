@@ -51,7 +51,7 @@ export function CollapsedDataSourceBar({
     <section
       id="data-source-body"
       aria-labelledby="data-source-heading"
-      className="rounded-2xl border border-emerald-200 bg-emerald-50/80 shadow-xs scroll-mt-28"
+      className="rounded-2xl border border-emerald-200 bg-emerald-50/80 scroll-mt-28"
     >
       <h2 id="data-source-heading" className="sr-only">
         1. Vælg forbrugsdata

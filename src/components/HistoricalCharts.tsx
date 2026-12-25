@@ -39,9 +39,9 @@ function Toggle<T extends string | number>({
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`min-h-11 sm:min-h-9 rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+          className={`min-h-11 sm:min-h-9 rounded-md px-2.5 py-1 text-xs font-semibold tabular-nums cursor-pointer ${
             value === v
-              ? "bg-white text-slate-900 shadow-xs"
+              ? "bg-white text-slate-900 ring-1 ring-slate-200/90"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
@@ -118,7 +118,7 @@ export const HistoricalCharts = memo(function HistoricalCharts({
       </div>
 
       {/* CHART 1: Monthly costs / cumulative difference */}
-      <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 space-y-4">
+      <article className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-2 min-w-0">
             <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
@@ -143,7 +143,7 @@ export const HistoricalCharts = memo(function HistoricalCharts({
                 )}
               </p>
               {fixedSourceText && (
-                <p className="mt-0.5 text-[11px] text-slate-600">{nbsp(fixedSourceText)}</p>
+                <p className="mt-0.5 text-xs text-slate-600">{nbsp(fixedSourceText)}</p>
               )}
             </div>
           </div>
@@ -168,7 +168,7 @@ export const HistoricalCharts = memo(function HistoricalCharts({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* CHART 2: Diurnal */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 space-y-3 min-w-0">
+        <article className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3 min-w-0">
           <div className="flex items-start gap-2 min-w-0">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
             <div className="min-w-0">
@@ -184,7 +184,7 @@ export const HistoricalCharts = memo(function HistoricalCharts({
         </article>
 
         {/* CHART 3: Lock-in grid */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 space-y-3 min-w-0">
+        <article className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 space-y-3 min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-start gap-2 min-w-0">
               <Grid3X3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />

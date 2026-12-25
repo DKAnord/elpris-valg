@@ -185,7 +185,7 @@ export const MonthlyChart = memo(function MonthlyChart({
                   {formatSignedKr(stats.cumVals[active])}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 {stats.cumVals[active] >= 0
                   ? "Variabel billigst indtil nu"
                   : "Fastpris billigst indtil nu"}

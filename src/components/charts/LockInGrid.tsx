@@ -137,7 +137,7 @@ export const LockInGrid = memo(function LockInGrid({
         })}
       </div>
 
-      <p className="text-[11px] leading-snug text-slate-600">
+      <p className="text-xs leading-snug text-slate-600">
         <strong className="text-slate-700">Var.</strong> = variabel var billigst med
         beløbet · <strong className="text-slate-700">Fast</strong> = fastpris var
         billigst · <strong className="text-slate-700">Uafgjort</strong> (stiplet
