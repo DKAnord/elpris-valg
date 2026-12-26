@@ -17,6 +17,7 @@ import type {
 import {
   formatDkk,
   formatOre,
+  getDkTimeParts,
   getGridTariffPreset,
   isWinterMonth,
   matchGridOperatorPresetId,
@@ -28,9 +29,22 @@ const ENERGINET_TEXT_RE = /\b(energinet|systemtarif|transmissions?\s*nettarif|sy
 const ELAFGIFT_TEXT_RE = /\b(elafgift|el-afgift)\b/i;
 const ELAFGIFT_CODE_RE = /^EA[_-]/i;
 
+const EXPLICIT_TZ_RE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+function formatDkIsoDay(utcMs: number): string {
+  const { year, month, day } = getDkTimeParts(utcMs);
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 function normalizeIsoDay(raw: string | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
+  if (EXPLICIT_TZ_RE.test(trimmed)) {
+    const utcMs = Date.parse(trimmed);
+    if (Number.isFinite(utcMs)) {
+      return formatDkIsoDay(utcMs);
+    }
+  }
   const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
   return match ? match[1] : null;
 }
@@ -67,6 +81,40 @@ function selectApplicableEntries(
     .sort((a, b) => a.from.localeCompare(b.from));
   const earliestFrom = withDates[0].from;
   return withDates.filter((w) => w.from === earliestFrom).map((w) => w.entry);
+}
+
+function selectOppositeSeasonTariffs(
+  allTariffs: EloverblikChargeEntry[],
+  refDateIso: string,
+  refIsWinter: boolean,
+): EloverblikChargeEntry[] {
+  const dsoOnly = allTariffs.filter((e) => !isEnerginetOrTaxEntry(e));
+  const candidateDates = new Set<string>();
+
+  for (const entry of dsoOnly) {
+    if (isActiveOnDate(entry, refDateIso)) continue;
+    const fromIso = normalizeIsoDay(entry.validFromDate);
+    if (!fromIso) continue;
+    const toIso = normalizeIsoDay(entry.validToDate);
+    if (toIso !== null && toIso <= fromIso) continue;
+    const fromMonth = Number.parseInt(fromIso.slice(5, 7), 10);
+    if (!Number.isFinite(fromMonth) || isWinterMonth(fromMonth) === refIsWinter) continue;
+    candidateDates.add(fromIso);
+  }
+
+  if (candidateDates.size === 0) return [];
+
+  const upcoming: string[] = [];
+  const past: string[] = [];
+  for (const dateIso of candidateDates) {
+    if (dateIso > refDateIso) upcoming.push(dateIso);
+    else if (dateIso < refDateIso) past.push(dateIso);
+  }
+  upcoming.sort();
+  past.sort();
+
+  const targetDateIso = upcoming.length > 0 ? upcoming[0] : past[past.length - 1];
+  return targetDateIso ? dsoOnly.filter((e) => isActiveOnDate(e, targetDateIso)) : [];
 }
 
 function toMonthlySubscriptionExMoms(entry: EloverblikChargeEntry): number | null {
@@ -149,7 +197,9 @@ export function resolveEloverblikCharges(params: {
   gridOperatorName?: string;
   referenceDateIso?: string;
 }): ResolvedEloverblikCharges | null {
-  const refDateIso = params.referenceDateIso ?? new Date().toISOString().slice(0, 10);
+  const refDateIso =
+    (params.referenceDateIso ? normalizeIsoDay(params.referenceDateIso) : null) ??
+    formatDkIsoDay(Date.now());
   const refYear = Number.parseInt(refDateIso.slice(0, 4), 10) || 2026;
   const refMonth = Number.parseInt(refDateIso.slice(5, 7), 10) || 1;
   const refIsWinter = isWinterMonth(refMonth);
@@ -218,13 +268,7 @@ export function resolveEloverblikCharges(params: {
     basePreset.name;
 
   // Check if explicit opposite-season DSO tariff entries (e.g. validFrom 2027-04-01) exist in payload.
-  const otherSeasonTariffs = allTariffs.filter((e) => {
-    if (isEnerginetOrTaxEntry(e)) return false;
-    const fromIso = normalizeIsoDay(e.validFromDate);
-    if (!fromIso) return false;
-    const fromMonth = Number.parseInt(fromIso.slice(5, 7), 10);
-    return Number.isFinite(fromMonth) && isWinterMonth(fromMonth) !== refIsWinter;
-  });
+  const otherSeasonTariffs = selectOppositeSeasonTariffs(allTariffs, refDateIso, refIsWinter);
   let otherHourly: number[] | null = null;
   if (otherSeasonTariffs.length > 0) {
     const acc = new Array<number>(24).fill(0);

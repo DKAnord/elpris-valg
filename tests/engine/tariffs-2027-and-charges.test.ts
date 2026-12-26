@@ -361,4 +361,177 @@ describe("resolveEloverblikCharges", () => {
     expect(dailyLocal!.operatorLabel).toBe("Ikast El Net A/S");
     expect(dailyLocal!.monthlySubscriptionDkkExMoms).toBeCloseTo(1.2 * (365 / 12), 2);
   });
+
+  it("normalizes UTC-midnight DataHub timestamps to Europe/Copenhagen dates", () => {
+    const winterPrices = Array.from({ length: 24 }, (_, i) => ({
+      position: i + 1,
+      price: i < 6 ? 0.0605 : i >= 17 && i <= 20 ? 0.5449 : 0.1816,
+    }));
+    const summerPrices = Array.from({ length: 24 }, (_, i) => ({
+      position: i + 1,
+      price: i < 6 ? 0.0605 : i >= 17 && i <= 20 ? 0.2361 : 0.0908,
+    }));
+    const rebatePrices = Array.from({ length: 24 }, (_, i) => ({
+      position: i + 1,
+      price: i < 6 ? -0.0099 : i >= 17 && i <= 20 ? -0.089 : -0.0297,
+    }));
+
+    const resolved = resolveEloverblikCharges({
+      meteringPointId: "571313174000000001",
+      priceArea: "DK1",
+      gridOperatorName: "KONSTANT Net A/S",
+      referenceDateIso: "2026-12-31",
+      charges: [
+        {
+          meteringPointId: "571313174000000001",
+          subscriptions: [{ name: "Netabonnement C", periodType: "P1M", price: 30.89 }],
+          tariffs: [
+            {
+              priceId: "C_WINTER",
+              name: "Nettarif C",
+              owner: "5790000704842",
+              prices: winterPrices,
+              validFromDate: "2026-09-30T22:00:00Z", // 2026-10-01 00:00 CEST
+              validToDate: "2027-03-31T22:00:00Z", // 2027-04-01 00:00 CEST
+            },
+            {
+              priceId: "C_SUMMER",
+              name: "Nettarif C",
+              owner: "5790000704842",
+              prices: summerPrices,
+              validFromDate: "2027-03-31T22:00:00Z", // 2027-04-01 00:00 CEST (summer!)
+              validToDate: "2027-09-30T22:00:00Z", // 2027-10-01 00:00 CEST
+            },
+            {
+              priceId: "C_REBATE_2027",
+              name: "Rabat på Nettarif C",
+              owner: "5790000704842",
+              prices: rebatePrices,
+              validFromDate: "2026-12-31T23:00:00Z", // 2027-01-01 00:00 CET
+            },
+          ],
+          fees: [],
+        },
+      ],
+    });
+
+    expect(resolved).not.toBeNull();
+    // On 2026-12-31, the 2027-01-01 CET rebate must NOT be applied yet.
+    expect(resolved!.summaryRatesExMoms).toEqual({
+      low: 0.0605,
+      high: 0.1816,
+      peak: 0.5449,
+    });
+    // Upcoming 2027-04-01 CEST summer schedule is recognized and nets the co-active 2027-01-01 rebate.
+    expect(resolved!.customPreset?.summerHourlyRates).toBeDefined();
+    expect(getGridTariffExMoms(resolved!.customPreset!, 7, 18, 2027)).toBeCloseTo(0.2361 - 0.089, 4);
+  });
+
+  it("picks a single opposite-season batch instead of stacking multi-year summer tariffs", () => {
+    const makeFlat24 = (rate: number) =>
+      Array.from({ length: 24 }, (_, i) => ({ position: i + 1, price: rate }));
+
+    const baseWinter = {
+      priceId: "W_2026",
+      name: "Nettarif C",
+      owner: "5790000704842",
+      prices: makeFlat24(0.5),
+      validFromDate: "2026-10-01",
+      validToDate: "2027-04-01",
+    };
+    const summer2025 = {
+      priceId: "S_2025",
+      name: "Nettarif C",
+      owner: "5790000704842",
+      prices: makeFlat24(0.18),
+      validFromDate: "2025-04-01",
+      validToDate: "2025-10-01",
+    };
+    const summer2026 = {
+      priceId: "S_2026",
+      name: "Nettarif C",
+      owner: "5790000704842",
+      prices: makeFlat24(0.2),
+      validFromDate: "2026-04-01",
+      validToDate: "2026-10-01",
+    };
+    const summer2027 = {
+      priceId: "S_2027",
+      name: "Nettarif C",
+      owner: "5790000704842",
+      prices: makeFlat24(0.25),
+      validFromDate: "2027-04-01",
+      validToDate: "2027-10-01",
+    };
+
+    const withUpcoming = resolveEloverblikCharges({
+      meteringPointId: "571313174000000001",
+      priceArea: "DK1",
+      gridOperatorName: "KONSTANT Net A/S",
+      referenceDateIso: "2026-12-26",
+      charges: [
+        {
+          meteringPointId: "571313174000000001",
+          subscriptions: [{ name: "Netabonnement C", periodType: "P1M", price: 30 }],
+          tariffs: [summer2025, summer2026, baseWinter, summer2027],
+          fees: [],
+        },
+      ],
+    });
+    expect(withUpcoming).not.toBeNull();
+    expect(getGridTariffExMoms(withUpcoming!.customPreset!, 7, 12, 2027)).toBeCloseTo(0.25, 4);
+
+    const pastOnly = resolveEloverblikCharges({
+      meteringPointId: "571313174000000001",
+      priceArea: "DK1",
+      gridOperatorName: "KONSTANT Net A/S",
+      referenceDateIso: "2026-12-26",
+      charges: [
+        {
+          meteringPointId: "571313174000000001",
+          subscriptions: [{ name: "Netabonnement C", periodType: "P1M", price: 30 }],
+          tariffs: [summer2025, summer2026, baseWinter],
+          fees: [],
+        },
+      ],
+    });
+    expect(pastOnly).not.toBeNull();
+    expect(getGridTariffExMoms(pastOnly!.customPreset!, 7, 12, 2026)).toBeCloseTo(0.2, 4);
+  });
+
+  it("does not misclassify an open-ended year-round opposite-season rebate as the entire summer schedule", () => {
+    const resolved = resolveEloverblikCharges({
+      meteringPointId: "571313174000000001",
+      priceArea: "DK1",
+      gridOperatorName: "KONSTANT Net A/S",
+      referenceDateIso: "2026-12-26",
+      charges: [
+        {
+          meteringPointId: "571313174000000001",
+          subscriptions: [{ name: "Netabonnement C", periodType: "P1M", price: 30 }],
+          tariffs: [
+            {
+              priceId: "C_BASE",
+              name: "Nettarif C",
+              owner: "5790000704842",
+              price: 0.2,
+              validFromDate: "2026-10-01",
+            },
+            {
+              priceId: "C_REBATE",
+              name: "Rabat på Nettarif C",
+              owner: "5790000704842",
+              price: -0.02,
+              validFromDate: "2026-04-01",
+            },
+          ],
+          fees: [],
+        },
+      ],
+    });
+
+    expect(resolved).not.toBeNull();
+    expect(resolved!.customPreset?.summerHourlyRates).toBeUndefined();
+    expect(getGridTariffExMoms(resolved!.customPreset!, 7, 18, 2026)).toBeCloseTo(0.1929, 4);
+  });
 });
